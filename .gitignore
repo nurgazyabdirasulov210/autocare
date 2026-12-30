@@ -1,0 +1,12 @@
+.dart_tool/
+build/
+.flutter-plugins*
+android/app/src/prod/google-services.json
+ios/Runner/GoogleService-Info.plist
+*.jks
+key.properties
+functions/node_modules/
+functions/.env*
+firebase-debug*.log
+*-debug.log
+config/firebase.web.local.json

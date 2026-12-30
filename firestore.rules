@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function admin() { return signedIn() && role() == 'admin'; }
+    function staff() { return signedIn() && (role() == 'admin' || role() == 'master'); }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin() || resource.data.role == 'master');
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'client'
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'role', 'photoUrl']);
+      allow update: if admin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'photoUrl', 'notifySettings', 'fcmTokens']));
+      allow delete: if admin();
+    }
+    match /brands/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+    match /services/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+    match /cars/{id} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || staff());
+      allow create: if signedIn() && (request.resource.data.ownerId == request.auth.uid || admin());
+      allow update: if signedIn() && (resource.data.ownerId == request.auth.uid || staff())
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.mileage >= resource.data.mileage;
+      allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || admin());
+      match /mileageHistory/{entry} {
+        allow read, create: if signedIn() &&
+          (get(/databases/$(database)/documents/cars/$(id)).data.ownerId == request.auth.uid || staff());
+      }
+    }
+    match /jobs/{id} {
+      allow read: if signedIn() && (admin() || resource.data.ownerId == request.auth.uid
+        || (role() == 'master' && resource.data.masterId == request.auth.uid));
+      // All mutations go through saveJob, which validates roles and reserves slots atomically.
+      allow write: if false;
+    }
+    match /slots/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /pushTokens/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['fcmTokens']);
+    }
+    match /reviews/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.clientId == request.auth.uid;
+      allow update, delete: if admin();
+    }
+  }
+}

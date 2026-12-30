@@ -1,0 +1,8 @@
+{
+  "FIREBASE_API_KEY": "REPLACE_WITH_WEB_API_KEY",
+  "FIREBASE_APP_ID": "REPLACE_WITH_WEB_APP_ID",
+  "FIREBASE_PROJECT_ID": "autocare-dev-22fc3",
+  "FIREBASE_MESSAGING_SENDER_ID": "845387535985",
+  "FIREBASE_AUTH_DOMAIN": "autocare-dev-22fc3.firebaseapp.com",
+  "FIREBASE_STORAGE_BUCKET": "autocare-dev-22fc3.firebasestorage.app"
+}
